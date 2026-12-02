@@ -33,7 +33,7 @@ export default function LoginScreen({ navigation }) {
         password
       );
 
-      navigation.replace('Home');
+      // Authentication listener automatically opens Home Screen.
 
     } catch (error) {
       console.log('Login Error:', error.code, error.message);

@@ -8,9 +8,11 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 
 import { collection, getDocs } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
 import { useFocusEffect } from '@react-navigation/native';
 import { auth, db } from '../services/firebaseConfig';
 
@@ -51,6 +53,35 @@ export default function HomeScreen({ navigation }) {
     }, [])
   );
 
+  const handleLogout = () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Logout',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await signOut(auth);
+              // Authentication listener handles navigation.
+            } catch (error) {
+              console.log('Logout Error:', error);
+              Alert.alert(
+                'Error',
+                'Could not logout. Please try again.'
+              );
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const filteredRecipes = recipes.filter((recipe) =>
     recipe.recipeName?.toLowerCase().includes(search.toLowerCase())
   );
@@ -59,7 +90,16 @@ export default function HomeScreen({ navigation }) {
     <ScrollView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.appName}>🍲 My Recipe Book</Text>
+
+        <TouchableOpacity
+          style={styles.logoutButton}
+          onPress={handleLogout}
+        >
+          <Text style={styles.logoutButtonText}>Logout</Text>
+        </TouchableOpacity>
+
         <Text style={styles.welcome}>Welcome Back!</Text>
+
         <Text style={styles.subtitle}>
           What would you like to cook today?
         </Text>
@@ -147,7 +187,20 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: 'bold',
     color: '#2E7D5B',
-    marginBottom: 30,
+    marginBottom: 20,
+  },
+  logoutButton: {
+    backgroundColor: '#D9534F',
+    alignSelf: 'flex-end',
+    paddingVertical: 9,
+    paddingHorizontal: 18,
+    borderRadius: 8,
+    marginBottom: 20,
+  },
+  logoutButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: 'bold',
   },
   welcome: {
     fontSize: 28,

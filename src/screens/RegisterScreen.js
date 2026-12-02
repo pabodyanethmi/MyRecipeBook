@@ -10,7 +10,11 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  updateProfile,
+} from 'firebase/auth';
+
 import { auth } from '../services/firebaseConfig';
 
 export default function RegisterScreen({ navigation }) {
@@ -21,7 +25,12 @@ export default function RegisterScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
-    if (!name || !email || !password || !confirmPassword) {
+    if (
+      !name.trim() ||
+      !email.trim() ||
+      !password ||
+      !confirmPassword
+    ) {
       Alert.alert('Error', 'Please fill all fields.');
       return;
     }
@@ -32,7 +41,10 @@ export default function RegisterScreen({ navigation }) {
     }
 
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must contain at least 6 characters.');
+      Alert.alert(
+        'Error',
+        'Password must contain at least 6 characters.'
+      );
       return;
     }
 
@@ -49,10 +61,15 @@ export default function RegisterScreen({ navigation }) {
         displayName: name.trim(),
       });
 
-      Alert.alert('Success', 'Account created successfully!');
+      Alert.alert(
+        'Success',
+        'Account created successfully!'
+      );
 
-      navigation.navigate('Login');
+      // Authentication listener automatically opens Home Screen.
+
     } catch (error) {
+      console.log('Registration Error:', error.code, error.message);
       Alert.alert('Registration Failed', error.message);
     } finally {
       setLoading(false);
