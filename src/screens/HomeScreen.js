@@ -22,6 +22,12 @@ export default function HomeScreen({ navigation }) {
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // What's in My Kitchen feature
+  const [kitchenIngredients, setKitchenIngredients] = useState('');
+  const [matchedRecipes, setMatchedRecipes] = useState([]);
+  const [showMatches, setShowMatches] = useState(false);
+
+  // Load recipes from Firestore
   const loadRecipes = async () => {
     try {
       const userId = auth.currentUser?.uid;
@@ -55,6 +61,7 @@ export default function HomeScreen({ navigation }) {
     }, [])
   );
 
+  // Logout
   const handleLogout = () => {
     Alert.alert(
       'Logout',
@@ -76,8 +83,81 @@ export default function HomeScreen({ navigation }) {
     );
   };
 
+  // Search recipes by name
   const filteredRecipes = recipes.filter((recipe) =>
     recipe.recipeName?.toLowerCase().includes(search.toLowerCase())
+  );
+
+  // Find recipes using available kitchen ingredients
+  const handleFindRecipes = () => {
+    const enteredIngredients = kitchenIngredients
+      .toLowerCase()
+      .split(/[,\n]+/)
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+
+    if (enteredIngredients.length === 0) {
+      Alert.alert(
+        'Enter Ingredients',
+        'Please enter at least one ingredient.'
+      );
+      return;
+    }
+
+    const matchingRecipes = recipes.filter((recipe) => {
+      const recipeIngredients = (recipe.ingredients || '').toLowerCase();
+
+      return enteredIngredients.some((ingredient) =>
+        recipeIngredients.includes(ingredient)
+      );
+    });
+
+    setMatchedRecipes(matchingRecipes);
+    setShowMatches(true);
+  };
+
+  // Clear kitchen search
+  const clearKitchenSearch = () => {
+    setKitchenIngredients('');
+    setMatchedRecipes([]);
+    setShowMatches(false);
+  };
+
+  // Reusable recipe card
+  const renderRecipeCard = (recipe) => (
+    <TouchableOpacity
+      key={recipe.id}
+      style={styles.recipeCard}
+      onPress={() =>
+        navigation.navigate('RecipeDetails', { recipe })
+      }
+      activeOpacity={0.85}
+    >
+      {recipe.imageUrl ? (
+        <Image
+          source={{ uri: recipe.imageUrl }}
+          style={styles.recipeImage}
+        />
+      ) : (
+        <View style={styles.imagePlaceholder}>
+          <Text style={styles.placeholderEmoji}>🍽️</Text>
+        </View>
+      )}
+
+      <View style={styles.recipeInfo}>
+        <Text style={styles.recipeName} numberOfLines={1}>
+          {recipe.recipeName}
+        </Text>
+
+        <Text style={styles.recipeTime}>
+          ⏱️ {recipe.cookingTime}
+        </Text>
+
+        <Text style={styles.viewDetails}>
+          View Recipe Details →
+        </Text>
+      </View>
+    </TouchableOpacity>
   );
 
   return (
@@ -86,11 +166,14 @@ export default function HomeScreen({ navigation }) {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
+      {/* Header */}
       <View style={styles.header}>
         <View style={styles.topRow}>
           <View>
             <Text style={styles.appName}>🍃 My Recipe Book</Text>
-            <Text style={styles.headerSmall}>YOUR PERSONAL COOKBOOK</Text>
+            <Text style={styles.headerSmall}>
+              YOUR PERSONAL COOKBOOK
+            </Text>
           </View>
 
           <TouchableOpacity
@@ -102,6 +185,7 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         <Text style={styles.welcome}>Welcome Back! 👋</Text>
+
         <Text style={styles.subtitle}>
           What delicious meal will you make today?
         </Text>
@@ -111,12 +195,15 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.statsNumber}>{recipes.length}</Text>
             <Text style={styles.statsLabel}>My Recipes</Text>
           </View>
+
           <Text style={styles.statsEmoji}>🥗</Text>
         </View>
       </View>
 
+      {/* Recipe Search */}
       <View style={styles.searchContainer}>
         <Text style={styles.searchIcon}>🔍</Text>
+
         <TextInput
           style={styles.search}
           placeholder="Search your favourite recipes..."
@@ -126,6 +213,7 @@ export default function HomeScreen({ navigation }) {
         />
       </View>
 
+      {/* Add Recipe Button */}
       <TouchableOpacity
         style={styles.addButton}
         onPress={() => navigation.navigate('AddRecipe')}
@@ -135,6 +223,67 @@ export default function HomeScreen({ navigation }) {
         <Text style={styles.addButtonText}>Add New Recipe</Text>
       </TouchableOpacity>
 
+      {/* What's in My Kitchen */}
+      <View style={styles.kitchenCard}>
+        <Text style={styles.kitchenTitle}>
+          🍳 What's in My Kitchen?
+        </Text>
+
+        <Text style={styles.kitchenSubtitle}>
+          Enter the ingredients you have and find recipes you can make.
+        </Text>
+
+        <TextInput
+          style={styles.kitchenInput}
+          placeholder="Example: chicken, rice, onion"
+          placeholderTextColor="#999"
+          value={kitchenIngredients}
+          onChangeText={(value) => {
+            setKitchenIngredients(value);
+            setShowMatches(false);
+          }}
+          multiline
+        />
+
+        <TouchableOpacity
+          style={styles.findButton}
+          onPress={handleFindRecipes}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.findButtonText}>
+            🔍 Find Recipes
+          </Text>
+        </TouchableOpacity>
+
+        {showMatches && (
+          <View style={styles.matchContainer}>
+            <Text style={styles.matchTitle}>
+              {matchedRecipes.length > 0
+                ? 'Found ' + matchedRecipes.length + ' Matching Recipe(s) 🎉'
+                : 'No Matching Recipes Found'}
+            </Text>
+
+            {matchedRecipes.length > 0 ? (
+              matchedRecipes.map((recipe) => renderRecipeCard(recipe))
+            ) : (
+              <Text style={styles.noMatchText}>
+                Try entering different ingredients.
+              </Text>
+            )}
+
+            <TouchableOpacity
+              style={styles.clearButton}
+              onPress={clearKitchenSearch}
+            >
+              <Text style={styles.clearButtonText}>
+                Clear Search
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+
+      {/* My Recipes */}
       <View style={styles.sectionHeader}>
         <View>
           <Text style={styles.sectionTitle}>My Recipes</Text>
@@ -142,7 +291,10 @@ export default function HomeScreen({ navigation }) {
             Your delicious creations
           </Text>
         </View>
-        <Text style={styles.recipeCount}>{recipes.length} recipes</Text>
+
+        <Text style={styles.recipeCount}>
+          {recipes.length} recipes
+        </Text>
       </View>
 
       {loading ? (
@@ -154,11 +306,13 @@ export default function HomeScreen({ navigation }) {
       ) : filteredRecipes.length === 0 ? (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyEmoji}>🍲</Text>
+
           <Text style={styles.emptyTitle}>
             {recipes.length === 0
               ? 'No Recipes Yet!'
               : 'No Recipes Found!'}
           </Text>
+
           <Text style={styles.emptyText}>
             {recipes.length === 0
               ? 'Start adding your favourite recipes to your personal cookbook.'
@@ -167,45 +321,13 @@ export default function HomeScreen({ navigation }) {
         </View>
       ) : (
         <View style={styles.recipeList}>
-          {filteredRecipes.map((recipe) => (
-            <TouchableOpacity
-              key={recipe.id}
-              style={styles.recipeCard}
-              onPress={() =>
-                navigation.navigate('RecipeDetails', { recipe })
-              }
-              activeOpacity={0.85}
-            >
-              {recipe.imageUrl ? (
-                <Image
-                  source={{ uri: recipe.imageUrl }}
-                  style={styles.recipeImage}
-                />
-              ) : (
-                <View style={styles.imagePlaceholder}>
-                  <Text style={styles.placeholderEmoji}>🍽️</Text>
-                </View>
-              )}
-
-              <View style={styles.recipeInfo}>
-                <Text style={styles.recipeName} numberOfLines={1}>
-                  {recipe.recipeName}
-                </Text>
-
-                <Text style={styles.recipeTime}>
-                  ⏱️ {recipe.cookingTime}
-                </Text>
-
-                <Text style={styles.viewDetails}>
-                  View Recipe Details →
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))}
+          {filteredRecipes.map((recipe) => renderRecipeCard(recipe))}
         </View>
       )}
 
-      <Text style={styles.footer}>Made with ❤️ for food lovers</Text>
+      <Text style={styles.footer}>
+        Made with ❤️ for food lovers
+      </Text>
     </ScrollView>
   );
 }
@@ -326,6 +448,79 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+
+  // What's in My Kitchen styles
+  kitchenCard: {
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 20,
+    marginTop: 20,
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#DCEBE0',
+  },
+  kitchenTitle: {
+    fontSize: 19,
+    fontWeight: 'bold',
+    color: '#2E6549',
+  },
+  kitchenSubtitle: {
+    fontSize: 13,
+    color: '#7A887D',
+    marginTop: 7,
+    lineHeight: 20,
+  },
+  kitchenInput: {
+    backgroundColor: '#F7FAF7',
+    borderWidth: 1,
+    borderColor: '#DCE5DE',
+    borderRadius: 12,
+    padding: 13,
+    marginTop: 15,
+    minHeight: 75,
+    textAlignVertical: 'top',
+    fontSize: 14,
+    color: '#333',
+  },
+  findButton: {
+    backgroundColor: '#2E7D5B',
+    padding: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  findButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
+  },
+  matchContainer: {
+    marginTop: 18,
+  },
+  matchTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#2E6549',
+    marginBottom: 12,
+  },
+  noMatchText: {
+    fontSize: 13,
+    color: '#89948C',
+    marginTop: 5,
+  },
+  clearButton: {
+    alignSelf: 'flex-start',
+    marginTop: 15,
+    paddingVertical: 9,
+    paddingHorizontal: 15,
+    backgroundColor: '#E8F3EC',
+    borderRadius: 10,
+  },
+  clearButtonText: {
+    color: '#2E7D5B',
+    fontWeight: 'bold',
+    fontSize: 13,
   },
   sectionHeader: {
     flexDirection: 'row',
