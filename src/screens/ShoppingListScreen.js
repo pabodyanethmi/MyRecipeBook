@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
+  StatusBar,
 } from 'react-native';
 
 import {
@@ -20,6 +21,21 @@ import {
 } from 'firebase/firestore';
 
 import { auth, db } from '../services/firebaseConfig';
+
+const COLORS = {
+  background: '#F8F7F2',
+  white: '#FFFFFF',
+  primary: '#527A62',
+  darkGreen: '#304F3D',
+  lightGreen: '#E8EFE7',
+  softGreen: '#F0F4EE',
+  cream: '#F2EBDD',
+  text: '#29382E',
+  secondary: '#788579',
+  border: '#E8E9E1',
+  red: '#C66B62',
+  lightRed: '#F9ECE9',
+};
 
 export default function ShoppingListScreen({ navigation }) {
   const [items, setItems] = useState([]);
@@ -140,6 +156,7 @@ export default function ShoppingListScreen({ navigation }) {
                   'shoppingList',
                   item.id
                 );
+
                 batch.delete(itemRef);
               });
 
@@ -154,32 +171,46 @@ export default function ShoppingListScreen({ navigation }) {
     );
   };
 
-  const renderItem = ({ item }) => (
+  const completedCount = items.filter(
+    (item) => item.isChecked
+  ).length;
+
+  const progressPercentage =
+    items.length > 0
+      ? (completedCount / items.length) * 100
+      : 0;
+
+  // Shopping List Item
+  const renderItem = ({ item, index }) => (
     <View style={styles.itemCard}>
       <TouchableOpacity
         style={styles.checkboxArea}
         onPress={() => handleToggleItem(item)}
-        activeOpacity={0.8}
+        activeOpacity={0.75}
       >
-        <View style={[
-          styles.checkbox,
-          item.isChecked && styles.checkedBox,
-        ]}>
+        <View
+          style={[
+            styles.checkbox,
+            item.isChecked && styles.checkedBox,
+          ]}
+        >
           {item.isChecked && (
             <Text style={styles.checkMark}>✓</Text>
           )}
         </View>
 
         <View style={styles.itemInfo}>
-          <Text style={[
-            styles.ingredientName,
-            item.isChecked && styles.completedText,
-          ]}>
+          <Text
+            style={[
+              styles.ingredientName,
+              item.isChecked && styles.completedText,
+            ]}
+          >
             {item.ingredient}
           </Text>
 
           <Text style={styles.recipeName}>
-            From: {item.recipeName}
+            From: {item.recipeName || 'My Recipe'}
           </Text>
         </View>
       </TouchableOpacity>
@@ -187,74 +218,149 @@ export default function ShoppingListScreen({ navigation }) {
       <TouchableOpacity
         onPress={() => handleDeleteItem(item.id)}
         style={styles.deleteItemButton}
+        activeOpacity={0.7}
       >
-        <Text style={styles.deleteItemText}>🗑️</Text>
+        <Text style={styles.deleteItemText}>✕</Text>
       </TouchableOpacity>
     </View>
   );
 
+  // Loading Screen
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#2E7D5B" />
+        <StatusBar
+          barStyle="dark-content"
+          backgroundColor={COLORS.background}
+        />
+        <ActivityIndicator
+          size="large"
+          color={COLORS.primary}
+        />
+        <Text style={styles.loadingText}>
+          Loading your shopping list...
+        </Text>
       </View>
     );
   }
 
-  const completedCount = items.filter(
-    (item) => item.isChecked
-  ).length;
-
   return (
     <View style={styles.container}>
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor={COLORS.lightGreen}
+      />
+
+      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.backButton}
+          activeOpacity={0.7}
         >
-          <Text style={styles.backText}>‹ Back</Text>
+          <Text style={styles.backText}>‹  Back</Text>
         </TouchableOpacity>
 
-        <Text style={styles.title}>🛒 Shopping List</Text>
+        <View style={styles.headerIcon}>
+          <Text style={styles.headerEmoji}>🛒</Text>
+        </View>
+
+        <Text style={styles.title}>Shopping List</Text>
 
         <Text style={styles.subtitle}>
-          Keep track of your shopping ingredients
+          Everything you need for your next delicious meal.
         </Text>
 
-        <Text style={styles.progress}>
-          {completedCount} of {items.length} items completed
-        </Text>
+        {/* Progress Card */}
+        <View style={styles.progressCard}>
+          <View style={styles.progressTop}>
+            <View>
+              <Text style={styles.progressLabel}>
+                Shopping Progress
+              </Text>
+
+              <Text style={styles.progressCount}>
+                {completedCount} of {items.length} completed
+              </Text>
+            </View>
+
+            <View style={styles.progressBadge}>
+              <Text style={styles.progressPercentage}>
+                {Math.round(progressPercentage)}%
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.progressTrack}>
+            <View
+              style={[
+                styles.progressFill,
+                { width: `${progressPercentage}%` },
+              ]}
+            />
+          </View>
+        </View>
       </View>
 
-      {items.length > 0 ? (
-        <>
-          <FlatList
-            data={items}
-            renderItem={renderItem}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-          />
+      {/* List Heading */}
+      <View style={styles.sectionHeader}>
+        <View>
+          <Text style={styles.sectionTitle}>
+            Your Ingredients
+          </Text>
 
+          <Text style={styles.sectionSubtitle}>
+            {items.length} {items.length === 1 ? 'item' : 'items'} to shop
+          </Text>
+        </View>
+
+        {items.length > 0 && (
           <TouchableOpacity
-            style={styles.clearButton}
             onPress={handleClearAll}
-            activeOpacity={0.85}
+            style={styles.clearSmallButton}
+            activeOpacity={0.7}
           >
-            <Text style={styles.clearButtonText}>
-              🗑️ Clear All Items
+            <Text style={styles.clearSmallText}>
+              Clear All
             </Text>
           </TouchableOpacity>
-        </>
+        )}
+      </View>
+
+      {/* Shopping List */}
+      {items.length > 0 ? (
+        <FlatList
+          data={items}
+          renderItem={renderItem}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+        />
       ) : (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyEmoji}>🛒</Text>
+          <View style={styles.emptyIconContainer}>
+            <Text style={styles.emptyEmoji}>🛒</Text>
+          </View>
+
           <Text style={styles.emptyTitle}>
-            Your Shopping List is Empty
+            Your List is Empty
           </Text>
+
           <Text style={styles.emptyText}>
-            Add ingredients from your recipes to get started.
+            Your shopping list is waiting for some delicious
+            ingredients. Add ingredients from your recipes
+            to get started!
           </Text>
+
+          <TouchableOpacity
+            style={styles.emptyButton}
+            onPress={() => navigation.goBack()}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.emptyButtonText}>
+              Explore My Recipes
+            </Text>
+          </TouchableOpacity>
         </View>
       )}
     </View>
@@ -264,138 +370,293 @@ export default function ShoppingListScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7FAF7',
+    backgroundColor: COLORS.background,
   },
+
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F7FAF7',
+    backgroundColor: COLORS.background,
   },
+
+  loadingText: {
+    marginTop: 14,
+    fontSize: 14,
+    color: COLORS.secondary,
+  },
+
+  // Header
   header: {
-    backgroundColor: '#E5F2E9',
-    padding: 22,
-    paddingTop: 45,
-    borderBottomLeftRadius: 25,
-    borderBottomRightRadius: 25,
+    backgroundColor: COLORS.lightGreen,
+    paddingHorizontal: 24,
+    paddingTop: 42,
+    paddingBottom: 24,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
   },
+
   backButton: {
+    alignSelf: 'flex-start',
+    marginBottom: 18,
+  },
+
+  backText: {
+    color: COLORS.primary,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+
+  headerIcon: {
+    width: 55,
+    height: 55,
+    borderRadius: 18,
+    backgroundColor: COLORS.white,
+    justifyContent: 'center',
+    alignItems: 'center',
     marginBottom: 15,
   },
-  backText: {
-    fontSize: 16,
-    color: '#2E7D5B',
-    fontWeight: 'bold',
+
+  headerEmoji: {
+    fontSize: 27,
   },
+
   title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#246B4A',
+    fontSize: 29,
+    fontWeight: '800',
+    color: COLORS.darkGreen,
+    letterSpacing: -0.6,
   },
+
   subtitle: {
     fontSize: 13,
-    color: '#617568',
-    marginTop: 8,
+    color: COLORS.secondary,
+    marginTop: 7,
+    lineHeight: 20,
   },
-  progress: {
+
+  // Progress
+  progressCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    padding: 17,
+    marginTop: 22,
+  },
+
+  progressTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+
+  progressLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.secondary,
+  },
+
+  progressCount: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.darkGreen,
+    marginTop: 5,
+  },
+
+  progressBadge: {
+    backgroundColor: COLORS.lightGreen,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+
+  progressPercentage: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: '#2E7D5B',
-    marginTop: 15,
+    fontWeight: '800',
+    color: COLORS.primary,
   },
+
+  progressTrack: {
+    height: 7,
+    backgroundColor: COLORS.softGreen,
+    borderRadius: 10,
+    marginTop: 16,
+    overflow: 'hidden',
+  },
+
+  progressFill: {
+    height: '100%',
+    backgroundColor: COLORS.primary,
+    borderRadius: 10,
+  },
+
+  // Section
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 12,
+  },
+
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+
+  sectionSubtitle: {
+    fontSize: 12,
+    color: COLORS.secondary,
+    marginTop: 4,
+  },
+
+  clearSmallButton: {
+    backgroundColor: COLORS.lightRed,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 12,
+  },
+
+  clearSmallText: {
+    color: COLORS.red,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+
+  // List
   listContent: {
-    padding: 20,
-    paddingBottom: 10,
+    paddingHorizontal: 20,
+    paddingTop: 5,
+    paddingBottom: 30,
   },
+
   itemCard: {
-    backgroundColor: '#FFFFFF',
-    padding: 15,
-    borderRadius: 14,
-    marginBottom: 12,
+    backgroundColor: COLORS.white,
+    paddingHorizontal: 15,
+    paddingVertical: 17,
+    borderRadius: 17,
+    marginBottom: 11,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#EDF1ED',
+    borderColor: COLORS.border,
   },
+
   checkboxArea: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
   },
+
   checkbox: {
-    width: 24,
-    height: 24,
-    borderWidth: 2,
-    borderColor: '#2E7D5B',
-    borderRadius: 6,
+    width: 25,
+    height: 25,
+    borderWidth: 1.8,
+    borderColor: COLORS.primary,
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
   },
+
   checkedBox: {
-    backgroundColor: '#2E7D5B',
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
+
   checkMark: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
+    color: COLORS.white,
+    fontSize: 15,
+    fontWeight: '800',
   },
+
   itemInfo: {
     flex: 1,
-    marginLeft: 12,
+    marginLeft: 13,
   },
+
   ingredientName: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333333',
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.text,
   },
+
   completedText: {
     textDecorationLine: 'line-through',
-    color: '#999999',
+    color: '#A1AAA1',
   },
+
   recipeName: {
-    fontSize: 12,
-    color: '#89958D',
-    marginTop: 4,
+    fontSize: 11,
+    color: COLORS.secondary,
+    marginTop: 5,
   },
+
   deleteItemButton: {
-    padding: 8,
-  },
-  deleteItemText: {
-    fontSize: 19,
-  },
-  clearButton: {
-    backgroundColor: '#D9534F',
-    marginHorizontal: 20,
-    marginBottom: 20,
-    padding: 15,
-    borderRadius: 14,
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: COLORS.lightRed,
+    justifyContent: 'center',
     alignItems: 'center',
+    marginLeft: 8,
   },
-  clearButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: 'bold',
+
+  deleteItemText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.red,
   },
+
+  // Empty State
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 30,
+    paddingHorizontal: 35,
+    paddingBottom: 55,
   },
+
+  emptyIconContainer: {
+    width: 110,
+    height: 110,
+    borderRadius: 35,
+    backgroundColor: COLORS.lightGreen,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 23,
+  },
+
   emptyEmoji: {
-    fontSize: 65,
-    marginBottom: 15,
+    fontSize: 52,
   },
+
   emptyTitle: {
-    fontSize: 19,
-    fontWeight: 'bold',
-    color: '#2E7D5B',
+    fontSize: 21,
+    fontWeight: '800',
+    color: COLORS.darkGreen,
     textAlign: 'center',
   },
+
   emptyText: {
-    fontSize: 14,
-    color: '#89958D',
+    fontSize: 13,
+    color: COLORS.secondary,
     textAlign: 'center',
     marginTop: 10,
-    lineHeight: 22,
+    lineHeight: 21,
+  },
+
+  emptyButton: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 22,
+    paddingVertical: 14,
+    borderRadius: 14,
+    marginTop: 24,
+  },
+
+  emptyButtonText: {
+    color: COLORS.white,
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

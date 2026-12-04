@@ -9,6 +9,7 @@ import {
   Alert,
   Image,
   Share,
+  StatusBar,
 } from 'react-native';
 
 import {
@@ -20,6 +21,21 @@ import {
 } from 'firebase/firestore';
 
 import { auth, db } from '../services/firebaseConfig';
+
+const COLORS = {
+  background: '#F8F7F1',
+  white: '#FFFFFF',
+  primary: '#426B53',
+  primaryDark: '#31543F',
+  sage: '#E7EEE5',
+  sageLight: '#F0F4ED',
+  text: '#26382D',
+  secondary: '#788579',
+  border: '#E8EAE2',
+  cream: '#F1EDE1',
+  red: '#C75B5B',
+  redLight: '#FBEDEC',
+};
 
 export default function RecipeDetailsScreen({ route, navigation }) {
   const { recipe } = route.params;
@@ -205,297 +221,534 @@ Made with ❤️ using My Recipe Book
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Recipe Image */}
-      {recipe.imageUrl ? (
-        <Image
-          source={{ uri: recipe.imageUrl }}
-          style={styles.recipeImage}
-        />
-      ) : (
-        <View style={styles.imagePlaceholder}>
-          <Text style={styles.placeholderEmoji}>🍽️</Text>
-          <Text style={styles.placeholderText}>
-            No Recipe Image
+    <View style={styles.screen}>
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor={COLORS.background}
+      />
+
+      <ScrollView
+        style={styles.container}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* Recipe Image */}
+        <View style={styles.imageWrapper}>
+          {recipe.imageUrl ? (
+            <Image
+              source={{ uri: recipe.imageUrl }}
+              style={styles.recipeImage}
+            />
+          ) : (
+            <View style={styles.imagePlaceholder}>
+              <Text style={styles.placeholderEmoji}>🍽️</Text>
+              <Text style={styles.placeholderText}>
+                No Recipe Image
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.imageLabel}>
+            <Text style={styles.imageLabelText}>
+              MY RECIPE COLLECTION
+            </Text>
+          </View>
+        </View>
+
+        {/* Recipe Header */}
+        <View style={styles.header}>
+          <Text style={styles.category}>
+            PERSONAL RECIPE
+          </Text>
+
+          <Text style={styles.title}>
+            {recipe.recipeName}
+          </Text>
+
+          <View style={styles.infoRow}>
+            <View style={styles.timeBadge}>
+              <Text style={styles.timeIcon}>⏱️</Text>
+              <View>
+                <Text style={styles.infoLabel}>COOKING TIME</Text>
+                <Text style={styles.time}>
+                  {recipe.cookingTime}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.personalBadge}>
+              <Text style={styles.personalIcon}>🌿</Text>
+              <Text style={styles.personalText}>
+                Homemade
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Main Actions */}
+        <View style={styles.actionsContainer}>
+          <TouchableOpacity
+            style={[
+              styles.favouriteButton,
+              isFavourite && styles.favouriteActive,
+            ]}
+            onPress={handleToggleFavourite}
+            disabled={favouriteLoading}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.favouriteIcon}>
+              {isFavourite ? '❤️' : '🤍'}
+            </Text>
+            <Text style={styles.favouriteButtonText}>
+              {favouriteLoading
+                ? 'Updating...'
+                : isFavourite
+                  ? 'Favourited'
+                  : 'Add to Favourites'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.shoppingButton}
+            onPress={handleAddToShoppingList}
+            disabled={shoppingLoading}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.shoppingIcon}>🛒</Text>
+            <Text style={styles.shoppingButtonText}>
+              {shoppingLoading
+                ? 'Adding...'
+                : 'Add to Shopping List'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.shareButton}
+            onPress={handleShareRecipe}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.shareIcon}>↗</Text>
+            <Text style={styles.shareButtonText}>
+              Share Recipe
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Ingredients */}
+        <View style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionIconBox}>
+              <Text style={styles.sectionIcon}>🥗</Text>
+            </View>
+
+            <View>
+              <Text style={styles.sectionTitle}>
+                Ingredients
+              </Text>
+              <Text style={styles.sectionSubtitle}>
+                Everything you need
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
+          <Text style={styles.content}>
+            {recipe.ingredients}
           </Text>
         </View>
-      )}
 
-      {/* Recipe Header */}
-      <View style={styles.header}>
-        <Text style={styles.category}>MY PERSONAL RECIPE</Text>
+        {/* Cooking Instructions */}
+        <View style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionIconBox}>
+              <Text style={styles.sectionIcon}>👩‍🍳</Text>
+            </View>
 
-        <Text style={styles.title}>
-          {recipe.recipeName}
-        </Text>
+            <View>
+              <Text style={styles.sectionTitle}>
+                Cooking Instructions
+              </Text>
+              <Text style={styles.sectionSubtitle}>
+                Let's prepare something delicious
+              </Text>
+            </View>
+          </View>
 
-        <View style={styles.timeContainer}>
-          <Text style={styles.timeIcon}>⏱️</Text>
-          <Text style={styles.time}>
-            Cooking Time: {recipe.cookingTime}
+          <View style={styles.divider} />
+
+          <Text style={styles.content}>
+            {recipe.instructions}
           </Text>
         </View>
-      </View>
 
-      {/* Favourite Button */}
-      <TouchableOpacity
-        style={[
-          styles.favouriteButton,
-          isFavourite && styles.favouriteActive,
-        ]}
-        onPress={handleToggleFavourite}
-        disabled={favouriteLoading}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.favouriteButtonText}>
-          {favouriteLoading
-            ? 'Updating...'
-            : isFavourite
-              ? '❤️ Remove from Favourites'
-              : '🤍 Add to Favourites'}
+        {/* Edit Recipe */}
+        <TouchableOpacity
+          style={styles.editButton}
+          onPress={() =>
+            navigation.navigate('EditRecipe', { recipe })
+          }
+          activeOpacity={0.85}
+        >
+          <Text style={styles.editIcon}>✏️</Text>
+          <Text style={styles.editButtonText}>
+            Edit Recipe
+          </Text>
+        </TouchableOpacity>
+
+        {/* Delete Recipe */}
+        <TouchableOpacity
+          style={styles.deleteButton}
+          onPress={handleDeleteRecipe}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.deleteIcon}>🗑️</Text>
+          <Text style={styles.deleteButtonText}>
+            Delete Recipe
+          </Text>
+        </TouchableOpacity>
+
+        <Text style={styles.footer}>
+          Made with ❤️ for food lovers
         </Text>
-      </TouchableOpacity>
-
-      {/* Add to Shopping List Button */}
-      <TouchableOpacity
-        style={styles.shoppingButton}
-        onPress={handleAddToShoppingList}
-        disabled={shoppingLoading}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.shoppingButtonText}>
-          {shoppingLoading
-            ? 'Adding Ingredients...'
-            : '🛒 Add to Shopping List'}
-        </Text>
-      </TouchableOpacity>
-
-      {/* Share Recipe Button */}
-      <TouchableOpacity
-        style={styles.shareButton}
-        onPress={handleShareRecipe}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.shareButtonText}>
-          📤 Share Recipe
-        </Text>
-      </TouchableOpacity>
-
-      {/* Ingredients */}
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>
-          🥗 Ingredients
-        </Text>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.content}>
-          {recipe.ingredients}
-        </Text>
-      </View>
-
-      {/* Cooking Instructions */}
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>
-          👩‍🍳 Cooking Instructions
-        </Text>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.content}>
-          {recipe.instructions}
-        </Text>
-      </View>
-
-      {/* Edit Button */}
-      <TouchableOpacity
-        style={styles.editButton}
-        onPress={() =>
-          navigation.navigate('EditRecipe', { recipe })
-        }
-        activeOpacity={0.85}
-      >
-        <Text style={styles.buttonText}>
-          ✏️ Edit Recipe
-        </Text>
-      </TouchableOpacity>
-
-      {/* Delete Button */}
-      <TouchableOpacity
-        style={styles.deleteButton}
-        onPress={handleDeleteRecipe}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.buttonText}>
-          🗑️ Delete Recipe
-        </Text>
-      </TouchableOpacity>
-
-      <Text style={styles.footer}>
-        Made with ❤️ for food lovers
-      </Text>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+
   container: {
     flex: 1,
-    backgroundColor: '#F7FAF7',
   },
+
+  scrollContent: {
+    paddingBottom: 30,
+  },
+
+  // Image
+  imageWrapper: {
+    height: 290,
+    backgroundColor: COLORS.sage,
+    position: 'relative',
+  },
+
   recipeImage: {
     width: '100%',
-    height: 260,
+    height: '100%',
     resizeMode: 'cover',
   },
+
   imagePlaceholder: {
-    height: 230,
-    backgroundColor: '#E8F3EC',
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: COLORS.sage,
   },
+
   placeholderEmoji: {
-    fontSize: 65,
+    fontSize: 70,
   },
+
   placeholderText: {
     fontSize: 14,
-    color: '#6B9078',
-    marginTop: 10,
+    color: COLORS.secondary,
+    marginTop: 12,
+    fontWeight: '500',
   },
+
+  imageLabel: {
+    position: 'absolute',
+    bottom: 18,
+    left: 20,
+    backgroundColor: 'rgba(38, 56, 45, 0.82)',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+  },
+
+  imageLabelText: {
+    color: COLORS.white,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+  },
+
+  // Header
   header: {
-    backgroundColor: '#E5F2E9',
-    padding: 22,
+    paddingHorizontal: 23,
     paddingTop: 25,
-    paddingBottom: 25,
-    borderBottomLeftRadius: 25,
-    borderBottomRightRadius: 25,
+    paddingBottom: 20,
   },
+
   category: {
+    color: COLORS.primary,
     fontSize: 11,
-    fontWeight: 'bold',
+    fontWeight: '800',
     letterSpacing: 2,
-    color: '#6B9078',
-    marginBottom: 10,
+    marginBottom: 9,
   },
+
   title: {
-    fontSize: 27,
-    fontWeight: 'bold',
-    color: '#246B4A',
+    fontSize: 29,
+    fontWeight: '800',
+    color: COLORS.text,
+    lineHeight: 36,
   },
-  timeContainer: {
+
+  infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 15,
+    marginTop: 19,
+    flexWrap: 'wrap',
+    gap: 10,
   },
+
+  timeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.sage,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 15,
+  },
+
   timeIcon: {
-    fontSize: 17,
-    marginRight: 8,
+    fontSize: 21,
+    marginRight: 10,
   },
+
+  infoLabel: {
+    fontSize: 9,
+    color: COLORS.secondary,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+
   time: {
     fontSize: 14,
-    color: '#617568',
+    color: COLORS.primaryDark,
+    fontWeight: '800',
+    marginTop: 3,
   },
+
+  personalBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.cream,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    borderRadius: 15,
+  },
+
+  personalIcon: {
+    fontSize: 16,
+    marginRight: 7,
+  },
+
+  personalText: {
+    fontSize: 12,
+    color: COLORS.text,
+    fontWeight: '700',
+  },
+
+  // Action Buttons
+  actionsContainer: {
+    paddingHorizontal: 20,
+    gap: 11,
+    marginBottom: 8,
+  },
+
   favouriteButton: {
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
-    marginTop: 20,
-    padding: 15,
-    borderRadius: 14,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: '#DCEBE0',
+    borderColor: COLORS.border,
+    paddingVertical: 15,
+    borderRadius: 16,
   },
+
   favouriteActive: {
-    backgroundColor: '#FCEBEC',
-    borderColor: '#F3C6CA',
+    backgroundColor: COLORS.redLight,
+    borderColor: '#F0CECB',
   },
+
+  favouriteIcon: {
+    fontSize: 18,
+    marginRight: 9,
+  },
+
   favouriteButtonText: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#C65365',
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '700',
   },
+
   shoppingButton: {
-    backgroundColor: '#2E7D5B',
-    marginHorizontal: 20,
-    marginTop: 12,
-    padding: 16,
-    borderRadius: 14,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    paddingVertical: 16,
+    borderRadius: 16,
   },
+
+  shoppingIcon: {
+    fontSize: 18,
+    marginRight: 9,
+  },
+
   shoppingButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: 'bold',
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '800',
   },
+
   shareButton: {
-    backgroundColor: '#E5F2E9',
-    marginHorizontal: 20,
-    marginTop: 12,
-    padding: 16,
-    borderRadius: 14,
+    flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#C8DFCE',
+    justifyContent: 'center',
+    backgroundColor: COLORS.sage,
+    paddingVertical: 15,
+    borderRadius: 16,
   },
+
+  shareIcon: {
+    fontSize: 20,
+    color: COLORS.primaryDark,
+    marginRight: 9,
+    fontWeight: '800',
+  },
+
   shareButtonText: {
-    color: '#246B4A',
-    fontSize: 15,
-    fontWeight: 'bold',
+    color: COLORS.primaryDark,
+    fontSize: 14,
+    fontWeight: '700',
   },
+
+  // Content Cards
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.white,
     marginHorizontal: 20,
     marginTop: 20,
     padding: 20,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#EDF1ED',
+    borderColor: COLORS.border,
+    shadowColor: '#26382D',
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
   },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  sectionIconBox: {
+    width: 47,
+    height: 47,
+    borderRadius: 15,
+    backgroundColor: COLORS.sageLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 13,
+  },
+
+  sectionIcon: {
+    fontSize: 23,
+  },
+
   sectionTitle: {
-    fontSize: 19,
-    fontWeight: 'bold',
-    color: '#2E7D5B',
-    marginBottom: 14,
+    fontSize: 17,
+    color: COLORS.text,
+    fontWeight: '800',
   },
+
+  sectionSubtitle: {
+    fontSize: 11,
+    color: COLORS.secondary,
+    marginTop: 4,
+  },
+
   divider: {
     height: 1,
-    backgroundColor: '#E8EEE9',
-    marginBottom: 15,
+    backgroundColor: COLORS.border,
+    marginVertical: 17,
   },
+
   content: {
-    fontSize: 15,
-    color: '#555',
+    fontSize: 14,
+    color: '#536257',
     lineHeight: 25,
   },
+
+  // Edit
   editButton: {
-    backgroundColor: '#2E7D5B',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.primary,
     marginHorizontal: 20,
     marginTop: 25,
-    padding: 16,
-    borderRadius: 14,
-    alignItems: 'center',
+    paddingVertical: 16,
+    borderRadius: 16,
   },
+
+  editIcon: {
+    fontSize: 17,
+    marginRight: 9,
+  },
+
+  editButtonText: {
+    color: COLORS.white,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+
+  // Delete
   deleteButton: {
-    backgroundColor: '#D9534F',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.redLight,
+    borderWidth: 1,
+    borderColor: '#F0D3D0',
     marginHorizontal: 20,
     marginTop: 12,
-    padding: 16,
-    borderRadius: 14,
-    alignItems: 'center',
+    paddingVertical: 15,
+    borderRadius: 16,
   },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
+
+  deleteIcon: {
+    fontSize: 17,
+    marginRight: 9,
   },
+
+  deleteButtonText: {
+    color: COLORS.red,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+
+  // Footer
   footer: {
     textAlign: 'center',
-    color: '#A1AAA3',
-    fontSize: 12,
-    marginTop: 25,
-    marginBottom: 30,
+    color: '#9AA397',
+    fontSize: 11,
+    marginTop: 28,
+    marginBottom: 12,
+    letterSpacing: 0.4,
   },
 });
