@@ -22,6 +22,9 @@ export default function HomeScreen({ navigation }) {
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Favourite filter
+  const [showFavouritesOnly, setShowFavouritesOnly] = useState(false);
+
   // What's in My Kitchen feature
   const [kitchenIngredients, setKitchenIngredients] = useState('');
   const [matchedRecipes, setMatchedRecipes] = useState([]);
@@ -88,6 +91,11 @@ export default function HomeScreen({ navigation }) {
     recipe.recipeName?.toLowerCase().includes(search.toLowerCase())
   );
 
+  // Filter favourite recipes
+  const displayedRecipes = showFavouritesOnly
+    ? filteredRecipes.filter((recipe) => recipe.isFavourite === true)
+    : filteredRecipes;
+
   // Find recipes using available kitchen ingredients
   const handleFindRecipes = () => {
     const enteredIngredients = kitchenIngredients
@@ -145,9 +153,15 @@ export default function HomeScreen({ navigation }) {
       )}
 
       <View style={styles.recipeInfo}>
-        <Text style={styles.recipeName} numberOfLines={1}>
-          {recipe.recipeName}
-        </Text>
+        <View style={styles.recipeTitleRow}>
+          <Text style={styles.recipeName} numberOfLines={1}>
+            {recipe.recipeName}
+          </Text>
+
+          {recipe.isFavourite === true && (
+            <Text style={styles.favouriteIcon}>❤️</Text>
+          )}
+        </View>
 
         <Text style={styles.recipeTime}>
           ⏱️ {recipe.cookingTime}
@@ -221,6 +235,30 @@ export default function HomeScreen({ navigation }) {
       >
         <Text style={styles.addIcon}>＋</Text>
         <Text style={styles.addButtonText}>Add New Recipe</Text>
+      </TouchableOpacity>
+
+      {/* Cooking Timer Button */}
+      <TouchableOpacity
+        style={styles.timerButton}
+        onPress={() => navigation.navigate('CookingTimer')}
+        activeOpacity={0.85}
+      >
+        <Text style={styles.timerButtonIcon}>⏱️</Text>
+        <Text style={styles.timerButtonText}>Cooking Timer</Text>
+        <Text style={styles.timerArrow}>→</Text>
+      </TouchableOpacity>
+
+      {/* Shopping List Button */}
+      <TouchableOpacity
+        style={styles.shoppingButton}
+        onPress={() => navigation.navigate('ShoppingList')}
+        activeOpacity={0.85}
+      >
+        <Text style={styles.shoppingButtonIcon}>🛒</Text>
+        <Text style={styles.shoppingButtonText}>
+          Shopping List
+        </Text>
+        <Text style={styles.shoppingArrow}>→</Text>
       </TouchableOpacity>
 
       {/* What's in My Kitchen */}
@@ -297,31 +335,74 @@ export default function HomeScreen({ navigation }) {
         </Text>
       </View>
 
+      {/* Recipe Filters */}
+      <View style={styles.filterRow}>
+        <TouchableOpacity
+          style={[
+            styles.filterButton,
+            !showFavouritesOnly && styles.activeFilterButton,
+          ]}
+          onPress={() => setShowFavouritesOnly(false)}
+        >
+          <Text
+            style={[
+              styles.filterText,
+              !showFavouritesOnly && styles.activeFilterText,
+            ]}
+          >
+            All Recipes
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.filterButton,
+            showFavouritesOnly && styles.activeFilterButton,
+          ]}
+          onPress={() => setShowFavouritesOnly(true)}
+        >
+          <Text
+            style={[
+              styles.filterText,
+              showFavouritesOnly && styles.activeFilterText,
+            ]}
+          >
+            ❤️ Favourites
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {loading ? (
         <ActivityIndicator
           size="large"
           color="#2E7D5B"
           style={styles.loader}
         />
-      ) : filteredRecipes.length === 0 ? (
+      ) : displayedRecipes.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyEmoji}>🍲</Text>
+          <Text style={styles.emptyEmoji}>
+            {showFavouritesOnly ? '❤️' : '🍲'}
+          </Text>
 
           <Text style={styles.emptyTitle}>
-            {recipes.length === 0
-              ? 'No Recipes Yet!'
-              : 'No Recipes Found!'}
+            {showFavouritesOnly
+              ? 'No Favourite Recipes Yet!'
+              : recipes.length === 0
+                ? 'No Recipes Yet!'
+                : 'No Recipes Found!'}
           </Text>
 
           <Text style={styles.emptyText}>
-            {recipes.length === 0
-              ? 'Start adding your favourite recipes to your personal cookbook.'
-              : 'Try searching with another recipe name.'}
+            {showFavouritesOnly
+              ? 'Open a recipe and tap the heart button to add it to your favourites.'
+              : recipes.length === 0
+                ? 'Start adding your favourite recipes to your personal cookbook.'
+                : 'Try searching with another recipe name.'}
           </Text>
         </View>
       ) : (
         <View style={styles.recipeList}>
-          {filteredRecipes.map((recipe) => renderRecipeCard(recipe))}
+          {displayedRecipes.map((recipe) => renderRecipeCard(recipe))}
         </View>
       )}
 
@@ -449,8 +530,59 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-
-  // What's in My Kitchen styles
+  timerButton: {
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 16,
+    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#2E7D5B',
+  },
+  timerButtonIcon: {
+    fontSize: 20,
+    marginRight: 10,
+  },
+  timerButtonText: {
+    color: '#2E7D5B',
+    fontSize: 16,
+    fontWeight: 'bold',
+    flex: 1,
+  },
+  timerArrow: {
+    fontSize: 20,
+    color: '#2E7D5B',
+    fontWeight: 'bold',
+  },
+  shoppingButton: {
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 16,
+    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#2E7D5B',
+  },
+  shoppingButtonIcon: {
+    fontSize: 20,
+    marginRight: 10,
+  },
+  shoppingButtonText: {
+    color: '#2E7D5B',
+    fontSize: 16,
+    fontWeight: 'bold',
+    flex: 1,
+  },
+  shoppingArrow: {
+    fontSize: 20,
+    color: '#2E7D5B',
+    fontWeight: 'bold',
+  },
   kitchenCard: {
     backgroundColor: '#FFFFFF',
     marginHorizontal: 20,
@@ -545,6 +677,33 @@ const styles = StyleSheet.create({
     color: '#2E7D5B',
     fontWeight: 'bold',
   },
+  filterRow: {
+    flexDirection: 'row',
+    marginHorizontal: 20,
+    marginBottom: 18,
+    gap: 10,
+  },
+  filterButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#DCEBE0',
+  },
+  activeFilterButton: {
+    backgroundColor: '#2E7D5B',
+    borderColor: '#2E7D5B',
+  },
+  filterText: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#2E6549',
+  },
+  activeFilterText: {
+    color: '#FFFFFF',
+  },
   loader: {
     marginTop: 35,
   },
@@ -576,10 +735,20 @@ const styles = StyleSheet.create({
   recipeInfo: {
     padding: 16,
   },
+  recipeTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   recipeName: {
+    flex: 1,
     fontSize: 18,
     fontWeight: 'bold',
     color: '#2E6549',
+  },
+  favouriteIcon: {
+    fontSize: 18,
+    marginLeft: 8,
   },
   recipeTime: {
     fontSize: 13,
@@ -607,6 +776,7 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: 'bold',
     color: '#2E6549',
+    textAlign: 'center',
   },
   emptyText: {
     fontSize: 13,

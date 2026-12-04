@@ -14,6 +14,8 @@ import HomeScreen from '../screens/HomeScreen';
 import AddRecipeScreen from '../screens/AddRecipeScreen';
 import RecipeDetailsScreen from '../screens/RecipeDetailsScreen';
 import EditRecipeScreen from '../screens/EditRecipeScreen';
+import CookingTimerScreen from '../screens/CookingTimerScreen';
+import ShoppingListScreen from '../screens/ShoppingListScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -66,6 +68,16 @@ export default function AppNavigator() {
           <Stack.Screen
             name="EditRecipe"
             component={EditRecipeScreen}
+          />
+
+          <Stack.Screen
+            name="CookingTimer"
+            component={CookingTimerScreen}
+          />
+
+          <Stack.Screen
+            name="ShoppingList"
+            component={ShoppingListScreen}
           />
         </>
       ) : (
