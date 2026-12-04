@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,14 +8,151 @@ import {
   TouchableOpacity,
   Alert,
   Image,
+  Share,
 } from 'react-native';
 
-import { doc, deleteDoc } from 'firebase/firestore';
+import {
+  doc,
+  deleteDoc,
+  updateDoc,
+  collection,
+  addDoc,
+} from 'firebase/firestore';
+
 import { auth, db } from '../services/firebaseConfig';
 
 export default function RecipeDetailsScreen({ route, navigation }) {
   const { recipe } = route.params;
 
+  const [isFavourite, setIsFavourite] = useState(
+    recipe.isFavourite === true
+  );
+  const [favouriteLoading, setFavouriteLoading] = useState(false);
+  const [shoppingLoading, setShoppingLoading] = useState(false);
+
+  // Toggle Favourite
+  const handleToggleFavourite = async () => {
+    try {
+      const userId = auth.currentUser?.uid;
+
+      if (!userId) {
+        Alert.alert('Error', 'Please login again.');
+        return;
+      }
+
+      setFavouriteLoading(true);
+
+      const recipeRef = doc(
+        db,
+        'users',
+        userId,
+        'recipes',
+        recipe.id
+      );
+
+      const newFavouriteStatus = !isFavourite;
+
+      await updateDoc(recipeRef, {
+        isFavourite: newFavouriteStatus,
+      });
+
+      setIsFavourite(newFavouriteStatus);
+      recipe.isFavourite = newFavouriteStatus;
+
+      Alert.alert(
+        'Success',
+        newFavouriteStatus
+          ? 'Recipe added to favourites! ❤️'
+          : 'Recipe removed from favourites.'
+      );
+    } catch (error) {
+      console.log('Favourite Error:', error);
+      Alert.alert('Error', 'Could not update favourite status.');
+    } finally {
+      setFavouriteLoading(false);
+    }
+  };
+
+  // Add Ingredients to Shopping List
+  const handleAddToShoppingList = async () => {
+    try {
+      const userId = auth.currentUser?.uid;
+
+      if (!userId) {
+        Alert.alert('Error', 'Please login again.');
+        return;
+      }
+
+      const ingredients = recipe.ingredients
+        .split(/[\n,]+/)
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0);
+
+      if (ingredients.length === 0) {
+        Alert.alert('Error', 'No ingredients found.');
+        return;
+      }
+
+      setShoppingLoading(true);
+
+      const shoppingListRef = collection(
+        db,
+        'users',
+        userId,
+        'shoppingList'
+      );
+
+      for (const ingredient of ingredients) {
+        await addDoc(shoppingListRef, {
+          ingredient,
+          recipeName: recipe.recipeName,
+          isChecked: false,
+          createdAt: new Date(),
+        });
+      }
+
+      Alert.alert(
+        'Success',
+        'Ingredients added to your Shopping List! 🛒'
+      );
+    } catch (error) {
+      console.log('Shopping List Error:', error);
+      Alert.alert('Error', 'Could not add ingredients to Shopping List.');
+    } finally {
+      setShoppingLoading(false);
+    }
+  };
+
+  // Share Recipe
+  const handleShareRecipe = async () => {
+    try {
+      const recipeDetails = `
+🍽️ My Recipe Book
+
+Recipe Name: ${recipe.recipeName}
+
+⏱️ Cooking Time: ${recipe.cookingTime}
+
+🥗 Ingredients:
+${recipe.ingredients}
+
+👩‍🍳 Cooking Instructions:
+${recipe.instructions}
+
+Made with ❤️ using My Recipe Book
+      `;
+
+      await Share.share({
+        message: recipeDetails,
+        title: recipe.recipeName,
+      });
+    } catch (error) {
+      console.log('Share Recipe Error:', error);
+      Alert.alert('Error', 'Could not share this recipe.');
+    }
+  };
+
+  // Delete Recipe
   const handleDeleteRecipe = () => {
     Alert.alert(
       'Delete Recipe',
@@ -102,6 +239,50 @@ export default function RecipeDetailsScreen({ route, navigation }) {
           </Text>
         </View>
       </View>
+
+      {/* Favourite Button */}
+      <TouchableOpacity
+        style={[
+          styles.favouriteButton,
+          isFavourite && styles.favouriteActive,
+        ]}
+        onPress={handleToggleFavourite}
+        disabled={favouriteLoading}
+        activeOpacity={0.85}
+      >
+        <Text style={styles.favouriteButtonText}>
+          {favouriteLoading
+            ? 'Updating...'
+            : isFavourite
+              ? '❤️ Remove from Favourites'
+              : '🤍 Add to Favourites'}
+        </Text>
+      </TouchableOpacity>
+
+      {/* Add to Shopping List Button */}
+      <TouchableOpacity
+        style={styles.shoppingButton}
+        onPress={handleAddToShoppingList}
+        disabled={shoppingLoading}
+        activeOpacity={0.85}
+      >
+        <Text style={styles.shoppingButtonText}>
+          {shoppingLoading
+            ? 'Adding Ingredients...'
+            : '🛒 Add to Shopping List'}
+        </Text>
+      </TouchableOpacity>
+
+      {/* Share Recipe Button */}
+      <TouchableOpacity
+        style={styles.shareButton}
+        onPress={handleShareRecipe}
+        activeOpacity={0.85}
+      >
+        <Text style={styles.shareButtonText}>
+          📤 Share Recipe
+        </Text>
+      </TouchableOpacity>
 
       {/* Ingredients */}
       <View style={styles.card}>
@@ -216,6 +397,53 @@ const styles = StyleSheet.create({
   time: {
     fontSize: 14,
     color: '#617568',
+  },
+  favouriteButton: {
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 20,
+    marginTop: 20,
+    padding: 15,
+    borderRadius: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#DCEBE0',
+  },
+  favouriteActive: {
+    backgroundColor: '#FCEBEC',
+    borderColor: '#F3C6CA',
+  },
+  favouriteButtonText: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#C65365',
+  },
+  shoppingButton: {
+    backgroundColor: '#2E7D5B',
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 16,
+    borderRadius: 14,
+    alignItems: 'center',
+  },
+  shoppingButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
+  },
+  shareButton: {
+    backgroundColor: '#E5F2E9',
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 16,
+    borderRadius: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#C8DFCE',
+  },
+  shareButtonText: {
+    color: '#246B4A',
+    fontSize: 15,
+    fontWeight: 'bold',
   },
   card: {
     backgroundColor: '#FFFFFF',
